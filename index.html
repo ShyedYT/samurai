@@ -1,0 +1,2536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Way of the Warrior — A Samurai Story</title>
+<meta name="description" content="A scrolling history of the samurai across a thousand years, in eight chapters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&family=Noto+Serif+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:        #0a0608;
+  --ink-2:      #14090c;
+  --bone:       #f3ece5;
+  --bone-2:     #d8cfc4;
+  --bone-3:     #9a9087;
+  --oxblood:    #8b1a1a;
+  --oxblood-2:  #b53030;
+  --gold:       #c9a96a;
+  --gold-2:     #e9c987;
+  --ash:        #5a4a4a;
+  --hairline:   rgba(243, 236, 229, 0.10);
+  --hairline-2: rgba(243, 236, 229, 0.22);
+  --ease:       cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
+  --slow:       1400ms;
+  --med:        780ms;
+  --fast:       320ms;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--ink); color: var(--bone); }
+body {
+  font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+  font-size: 19px;
+  line-height: 1.62;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+  background-image:
+    radial-gradient(ellipse at top, rgba(255,255,255,0.025), transparent 60%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.92 0 0 0 0 0.88 0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+}
+
+/* Scroll progress rail */
+.progress-rail {
+  position: fixed; top: 0; left: 0; bottom: 0;
+  width: 2px; z-index: 60;
+  background: linear-gradient(to bottom, transparent, rgba(201, 169, 106, 0.18), transparent);
+}
+.progress-fill {
+  position: absolute; top: 0; left: 0; right: 0;
+  background: linear-gradient(to bottom, var(--gold), var(--oxblood-2));
+  height: 0;
+  transition: height 80ms linear;
+  box-shadow: 0 0 18px rgba(201, 169, 106, 0.5);
+}
+
+/* Chapter rail (right edge) */
+.chapter-rail {
+  position: fixed; right: 36px; top: 50%;
+  transform: translate(20px, -50%);
+  z-index: 50;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 22px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms var(--ease), transform 360ms var(--ease-out);
+}
+.chapter-rail.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+}
+.chapter-rail a {
+  display: flex; align-items: center; gap: 14px;
+  flex-direction: row-reverse;
+  color: var(--bone-3);
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+.chapter-rail a::before {
+  content: '';
+  width: 22px; height: 1px;
+  background: var(--bone-3);
+  transition: width var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+.chapter-rail a:hover { color: var(--gold); transform: translateX(-4px); }
+.chapter-rail a:hover::before { width: 40px; background: var(--gold); }
+.chapter-rail a.active { color: var(--gold); }
+.chapter-rail a.active::before { width: 40px; background: var(--gold); }
+@media (max-width: 900px) { .chapter-rail { display: none; } }
+
+/* Bottom timeline (kept — it's quiet and useful) */
+.timeline {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+  z-index: 60;
+  display: flex; align-items: center; gap: 0;
+  padding: 12px 22px;
+  background: rgba(10, 6, 8, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  opacity: 0;
+  transform: translate(-50%, 30px);
+  transition: opacity 480ms var(--ease), transform 480ms var(--ease);
+}
+.timeline.visible { opacity: 1; transform: translate(-50%, 0); }
+.tl-node {
+  position: relative;
+  width: 56px;
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: 8.5px;
+  letter-spacing: 0.25em;
+  color: var(--bone-3);
+  padding: 14px 0 4px;
+  transition: color 240ms var(--ease);
+  text-decoration: none;
+}
+.tl-node::before {
+  content: '';
+  position: absolute; top: 6px; left: 50%;
+  transform: translateX(-50%);
+  width: 6px; height: 6px;
+  background: var(--bone-3);
+  border-radius: 50%;
+  transition: transform 240ms var(--ease), background 240ms var(--ease);
+}
+.tl-node:hover { color: var(--gold); }
+.tl-node:hover::before { background: var(--gold); transform: translateX(-50%) scale(1.5); }
+.tl-node.active { color: var(--gold); }
+.tl-node.active::before { background: var(--gold); }
+.tl-bar {
+  position: absolute; top: 17px; left: 22px; right: 22px;
+  height: 1px;
+  background: var(--bone-3);
+  opacity: 0.25;
+  z-index: -1;
+}
+@media (max-width: 760px) { .timeline { display: none; } }
+
+/* Section scaffolding */
+.ch {
+  position: relative;
+  min-height: 100vh;
+  padding: 12vh 6vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+.ch-num {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 22px;
+  opacity: 0; transform: translateY(12px);
+  transition: opacity var(--med) var(--ease) 100ms, transform var(--med) var(--ease) 100ms;
+}
+.ch.in-view .ch-num { opacity: 1; transform: translateY(0); }
+
+.ch-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(40px, 7vw, 96px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.04;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+  color: var(--bone);
+  opacity: 0; transform: translateY(28px);
+  transition: opacity var(--slow) var(--ease) 280ms, transform var(--slow) var(--ease) 280ms;
+}
+.ch.in-view .ch-title { opacity: 1; transform: translateY(0); }
+
+.ch-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(28px, 4vw, 54px);
+  font-weight: 500;
+  color: var(--gold);
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: rotate(-8deg) translateY(20px);
+  transition: opacity var(--slow) var(--ease) 220ms, transform var(--slow) var(--ease-out) 220ms;
+}
+.ch.in-view .ch-kanji { opacity: 1; transform: rotate(0) translateY(0); }
+
+.ch-lede {
+  font-style: italic;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 500;
+  color: var(--bone-2);
+  max-width: 720px;
+  margin-bottom: 36px;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity var(--slow) var(--ease) 460ms, transform var(--slow) var(--ease) 460ms;
+}
+.ch.in-view .ch-lede { opacity: 1; transform: translateY(0); }
+
+.ch-body {
+  max-width: 640px;
+  font-size: clamp(17px, 1.3vw, 19px);
+  line-height: 1.74;
+  color: var(--bone-2);
+  opacity: 0; transform: translateY(20px);
+  transition: opacity var(--slow) var(--ease) 600ms, transform var(--slow) var(--ease) 600ms;
+}
+.ch.in-view .ch-body { opacity: 1; transform: translateY(0); }
+.ch-body p + p { margin-top: 18px; }
+.ch-body em { color: var(--gold-2); font-style: italic; }
+
+.divider {
+  display: block;
+  width: 60px; height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold), transparent);
+  margin: 36px 0;
+  opacity: 0; transform: scaleX(0.3);
+  transition: opacity var(--med) var(--ease) 800ms, transform var(--slow) var(--ease) 800ms;
+  transform-origin: left center;
+}
+.ch.in-view .divider { opacity: 1; transform: scaleX(1); }
+
+/* HERO */
+.ch-hero {
+  height: 100vh;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, var(--ink-2), var(--ink) 70%);
+}
+.hero-stage {
+  position: relative;
+  width: min(720px, 80vw);
+  aspect-ratio: 1 / 1;
+  display: grid; place-items: center;
+}
+.hero-frame {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(201, 169, 106, 0.35),
+    0 0 140px -10px rgba(201, 169, 106, 0.4),
+    0 0 0 12px rgba(10, 6, 8, 0.5);
+}
+.hero-layer {
+  position: absolute; inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 1200ms var(--ease), transform 1800ms var(--ease);
+  transform: scale(1.08);
+  filter: contrast(1.05) saturate(1.05);
+}
+.hero-layer.active { opacity: 1; transform: scale(1); }
+.hero-layer.l1 { background-image: url('hero-armor.jpg'); }
+.hero-layer.l2 { background-image: url('blossoms.jpg'); }
+.hero-layer.l3 { background-image: url('ink-calligraphy.jpg'); filter: contrast(1.4) brightness(0.85); }
+.hero-layer.l4 { background-image: url('ukiyoe-tiger.jpg'); }
+.hero-layer.l5 { background-image: url('mt-fuji.jpg'); }
+.hero-frame::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at center, transparent 40%, rgba(10,6,8,0.55) 100%);
+  pointer-events: none;
+}
+
+.hero-text {
+  position: relative; z-index: 5;
+  text-align: center;
+  pointer-events: none;
+}
+.hero-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(100px, 18vw, 240px);
+  font-weight: 900;
+  color: var(--bone);
+  line-height: 1;
+  text-shadow:
+    0 0 40px rgba(0,0,0,0.8),
+    0 0 100px rgba(201, 169, 106, 0.3);
+  opacity: 0;
+  transform: scale(0.9);
+  animation: hero-kanji-in 2200ms var(--ease-out) 400ms forwards;
+}
+@keyframes hero-kanji-in { to { opacity: 1; transform: scale(1); } }
+.hero-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  margin-top: 28px;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: hero-title-in 1600ms var(--ease) 1600ms forwards;
+}
+.hero-sub {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(15px, 1.3vw, 18px);
+  color: var(--bone-2);
+  margin-top: 14px;
+  opacity: 0;
+  animation: hero-title-in 1600ms var(--ease) 2100ms forwards;
+}
+@keyframes hero-title-in { to { opacity: 1; } }
+
+.scroll-cue {
+  position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  color: var(--bone-3);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: scroll-cue-in 1200ms var(--ease) 2800ms forwards, cue-pulse 2400ms ease-in-out 4000ms infinite;
+}
+@keyframes scroll-cue-in { to { opacity: 1; } }
+@keyframes cue-pulse {
+  0%, 100% { transform: translate(-50%, 0); opacity: 0.6; }
+  50%      { transform: translate(-50%, 6px); opacity: 1; }
+}
+.scroll-cue::after {
+  content: ''; display: block; margin: 8px auto 0;
+  width: 1px; height: 28px; background: linear-gradient(to bottom, var(--gold), transparent);
+}
+
+/* Audio toggle (quiet, opt-in) */
+.audio-toggle {
+  position: fixed; top: 28px; right: 32px;
+  z-index: 80;
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+  background: rgba(10, 6, 8, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: color 240ms var(--ease), border-color 240ms var(--ease);
+}
+.audio-toggle:hover { color: var(--gold); border-color: var(--gold); }
+.audio-toggle .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--bone-3);
+  transition: background 240ms var(--ease);
+}
+.audio-toggle.on .dot { background: var(--gold); }
+
+/* CH I — Origin */
+.ch-origin {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6vw;
+  align-items: center;
+  background: linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 100%);
+}
+.ch-origin .text-col { padding-right: 2vw; }
+.ch-origin .image-col {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background-image: url('ukiyoe-musashi.jpg');
+  background-size: cover;
+  background-position: center;
+  border-radius: 4px;
+  box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7);
+  opacity: 0;
+  transition: opacity 1400ms var(--ease) 400ms, transform 600ms var(--ease);
+  will-change: transform;
+}
+.ch-origin.in-view .image-col { opacity: 1; }
+.ch-origin .image-col::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, transparent 50%, rgba(10,6,8,0.4) 100%);
+  border-radius: 4px;
+}
+@media (max-width: 900px) { .ch-origin { grid-template-columns: 1fr; } }
+
+/* CH II — Bushidō (hover reveals brushed kanji — kept, it's intentional) */
+.ch-bushido { background: var(--ink); }
+.virtues {
+  margin-top: 60px;
+  display: grid;
+  gap: 22px;
+  max-width: 900px;
+}
+.virtue {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 32px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-top: 1px solid var(--hairline);
+  opacity: 0; transform: translateX(-30px);
+  transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease);
+}
+.ch-bushido.in-view .virtue { opacity: 1; transform: translateX(0); }
+.ch-bushido.in-view .virtue:nth-child(1) { transition-delay: 100ms; }
+.ch-bushido.in-view .virtue:nth-child(2) { transition-delay: 220ms; }
+.ch-bushido.in-view .virtue:nth-child(3) { transition-delay: 340ms; }
+.ch-bushido.in-view .virtue:nth-child(4) { transition-delay: 460ms; }
+.ch-bushido.in-view .virtue:nth-child(5) { transition-delay: 580ms; }
+.ch-bushido.in-view .virtue:nth-child(6) { transition-delay: 700ms; }
+.ch-bushido.in-view .virtue:nth-child(7) { transition-delay: 820ms; }
+.virtue:last-child { border-bottom: 1px solid var(--hairline); }
+.v-kanji-wrap { position: relative; width: 120px; height: 110px; }
+.v-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  text-align: center;
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  transition: color 360ms var(--ease), text-shadow 360ms var(--ease), opacity 240ms var(--ease);
+}
+.virtue:hover .v-kanji {
+  color: var(--gold-2);
+  text-shadow: 0 0 22px rgba(201, 169, 106, 0.4);
+}
+.v-name {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone);
+  margin-bottom: 6px;
+}
+.v-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--bone-3);
+  line-height: 1.5;
+}
+
+/* CH III — Katana (full sword SVG, scoped sparks on click only) */
+.ch-katana {
+  background: var(--ink);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.katana-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.katana-bg {
+  position: absolute; inset: 0;
+  background-image: url('katana.jpg');
+  background-size: cover;
+  background-position: center;
+  filter: brightness(0.4) contrast(1.1) saturate(0.65);
+  transform: scale(1.1);
+  opacity: 0;
+  transition: opacity 1800ms var(--ease), transform 8000ms var(--ease);
+}
+.ch-katana.in-view .katana-bg { opacity: 1; transform: scale(1); }
+.katana-bg::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 30%, rgba(10,6,8,0.75) 80%),
+    linear-gradient(180deg, rgba(10,6,8,0.6) 0%, transparent 30%, transparent 70%, rgba(10,6,8,0.8) 100%);
+}
+#katana-spark-canvas {
+  position: absolute; inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.katana-svg {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  width: 92vw;
+  max-width: 1400px;
+  height: auto;
+  z-index: 3;
+  filter: drop-shadow(0 0 10px rgba(201, 169, 106, 0.5));
+}
+.katana-svg .blade-edge {
+  fill: none; stroke: var(--gold-2); stroke-width: 1.3;
+  stroke-dasharray: 2400; stroke-dashoffset: 2400;
+  transition: stroke-dashoffset 2800ms var(--ease) 600ms;
+}
+.katana-svg .blade-fill { fill: rgba(243, 236, 229, 0.0); transition: fill 1400ms var(--ease) 2400ms; }
+.katana-svg .hilt-fill  { fill: rgba(20, 12, 14, 0.0);     transition: fill 800ms var(--ease) 2000ms; }
+.katana-svg .tsuba      { fill: rgba(201, 169, 106, 0.0);  transition: fill 800ms var(--ease) 2400ms; }
+.ch-katana.in-view .katana-svg .blade-edge { stroke-dashoffset: 0; }
+.ch-katana.in-view .katana-svg .blade-fill { fill: rgba(243, 236, 229, 0.16); }
+.ch-katana.in-view .katana-svg .hilt-fill  { fill: rgba(20, 12, 14, 0.85); }
+.ch-katana.in-view .katana-svg .tsuba      { fill: rgba(201, 169, 106, 0.6); }
+
+.katana-text {
+  position: relative; z-index: 5;
+  text-align: center;
+  max-width: 720px;
+  padding: 0 6vw;
+}
+.katana-text .ch-num { display: block; }
+.katana-quote {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 500;
+  color: var(--bone);
+  line-height: 1.42;
+  margin: 28px 0 18px;
+  text-shadow: 0 2px 30px rgba(0,0,0,0.9);
+}
+.katana-attr {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+/* CH IV — Sengoku */
+.ch-sengoku {
+  background: var(--ink);
+  padding: 0;
+  position: relative;
+}
+.sengoku-bg {
+  position: absolute; inset: 0;
+  background-image: url('battle-sengoku.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  filter: brightness(0.55) sepia(0.18) contrast(1.05);
+}
+.sengoku-bg::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10,6,8,0.85) 0%, rgba(10,6,8,0.35) 50%, rgba(10,6,8,0.85) 100%);
+}
+.sengoku-content {
+  position: relative; z-index: 2;
+  padding: 18vh 6vw;
+}
+.sengoku-content .ch-body { color: var(--bone); }
+.sengoku-stats {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 64px;
+  margin-top: 48px;
+}
+.sengoku-stat {
+  opacity: 0; transform: translateY(20px);
+  transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease);
+}
+.ch-sengoku.in-view .sengoku-stat { opacity: 1; transform: translateY(0); }
+.ch-sengoku.in-view .sengoku-stat:nth-child(1) { transition-delay: 800ms; }
+.ch-sengoku.in-view .sengoku-stat:nth-child(2) { transition-delay: 1000ms; }
+.ch-sengoku.in-view .sengoku-stat:nth-child(3) { transition-delay: 1200ms; }
+.sengoku-stat-num {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sengoku-stat-label {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+  margin-top: 6px;
+}
+@media (max-width: 700px) { .sengoku-stats { grid-template-columns: 1fr; gap: 32px; } }
+
+/* CH V — Shōgun */
+.ch-shogun {
+  background: var(--ink);
+  padding: 0;
+  display: grid;
+  grid-template-columns: 5fr 4fr;
+  align-items: stretch;
+  min-height: 100vh;
+}
+.ch-shogun .image-col {
+  background-image: url('castle.jpg');
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  transition: transform 800ms var(--ease);
+  will-change: transform;
+}
+.ch-shogun .image-col::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 60%, rgba(10,6,8,0.65) 100%);
+}
+.ch-shogun .text-col {
+  padding: 14vh 5vw;
+  display: flex; flex-direction: column; justify-content: center;
+}
+@media (max-width: 900px) {
+  .ch-shogun { grid-template-columns: 1fr; }
+  .ch-shogun .image-col { height: 50vh; }
+}
+
+/* CH VI — Three Forms (click to expand into modal) */
+.ch-three { background: var(--ink); padding: 18vh 6vw; }
+.ch-three .ch-body { margin-bottom: 70px; }
+.vignettes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  margin-top: 50px;
+}
+@media (max-width: 900px) { .vignettes { grid-template-columns: 1fr; } }
+.vignette {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 1200ms var(--ease), transform 1200ms var(--ease), filter 600ms var(--ease);
+  filter: grayscale(0.2) brightness(0.85);
+}
+.ch-three.in-view .vignette { opacity: 1; transform: translateY(0); }
+.ch-three.in-view .vignette:nth-child(1) { transition-delay: 200ms; }
+.ch-three.in-view .vignette:nth-child(2) { transition-delay: 400ms; }
+.ch-three.in-view .vignette:nth-child(3) { transition-delay: 600ms; }
+.vignette:hover { filter: grayscale(0) brightness(1); transform: translateY(-6px) scale(1.02); }
+.vignette-img {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  transition: transform 1400ms var(--ease);
+}
+.vignette:hover .vignette-img { transform: scale(1.06); }
+.v-tiger    .vignette-img { background-image: url('ukiyoe-tiger.jpg'); background-position: center 30%; }
+.v-blossom  .vignette-img { background-image: url('blossoms.jpg'); }
+.v-ink      .vignette-img { background-image: url('ink-calligraphy.jpg'); }
+.vignette-overlay {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 26px 24px;
+  background: linear-gradient(to top, rgba(10,6,8,0.92) 0%, rgba(10,6,8,0.6) 60%, transparent 100%);
+}
+.vignette-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.vignette-name {
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--bone);
+  margin-bottom: 6px;
+}
+.vignette-meaning {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--bone-3);
+  line-height: 1.45;
+}
+
+/* Modal */
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(10, 6, 8, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 6vh 6vw;
+  opacity: 0; pointer-events: none;
+  transition: opacity 480ms var(--ease);
+}
+.modal.open { opacity: 1; pointer-events: auto; }
+.modal-inner {
+  display: grid;
+  grid-template-columns: 5fr 4fr;
+  gap: 5vw;
+  max-width: 1200px;
+  width: 100%;
+  align-items: center;
+  transform: translateY(40px) scale(0.96);
+  transition: transform 600ms var(--ease);
+}
+.modal.open .modal-inner { transform: translateY(0) scale(1); }
+@media (max-width: 800px) { .modal-inner { grid-template-columns: 1fr; gap: 32px; } }
+.modal-img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background-size: cover; background-position: center;
+  border-radius: 4px;
+  box-shadow: 0 40px 100px -20px rgba(0,0,0,0.8);
+}
+.modal-body { color: var(--bone); }
+.modal-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(80px, 12vw, 160px);
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 20px;
+}
+.modal-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(22px, 2.4vw, 28px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.modal-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-style: italic;
+  color: var(--bone-2);
+  line-height: 1.7;
+  max-width: 520px;
+}
+.modal-close {
+  position: absolute; top: 32px; right: 32px;
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  color: var(--bone-3);
+  background: transparent;
+  border: 1px solid var(--hairline-2);
+  border-radius: 999px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: color 240ms var(--ease), border-color 240ms var(--ease);
+}
+.modal-close:hover { color: var(--gold); border-color: var(--gold); }
+
+/* CH VII — Twilight */
+.ch-twilight {
+  background: var(--ink);
+  display: grid;
+  grid-template-columns: 4fr 5fr;
+  gap: 6vw;
+  align-items: center;
+}
+.ch-twilight .image-col {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background-image: url('photo-meiji.jpg');
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(0.85) contrast(1.15) brightness(0.92);
+  opacity: 0; transform: scale(0.96);
+  transition: opacity 1600ms var(--ease) 200ms, transform 1600ms var(--ease) 200ms;
+  border-radius: 2px;
+  box-shadow: 0 40px 100px -30px rgba(0,0,0,0.8);
+}
+.ch-twilight .image-col::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 60%, rgba(10,6,8,0.6) 100%);
+}
+.ch-twilight.in-view .image-col { opacity: 1; transform: scale(1); }
+@media (max-width: 900px) {
+  .ch-twilight { grid-template-columns: 1fr; }
+  .ch-twilight .image-col { aspect-ratio: 3 / 4; }
+}
+
+/* CH VIII — Echo */
+.ch-echo {
+  background: var(--ink);
+  padding: 0;
+  height: 100vh;
+  position: relative;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.echo-bg {
+  position: absolute; inset: 0;
+  background-image: url('modern-kyoto.jpg');
+  background-size: cover;
+  background-position: center;
+  filter: brightness(0.5);
+  transform: scale(1.05);
+  transition: transform 10000ms linear;
+}
+.ch-echo.in-view .echo-bg { transform: scale(1.1); }
+.echo-bg::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 20%, rgba(10,6,8,0.8) 100%);
+}
+.echo-content {
+  position: relative; z-index: 2;
+  max-width: 720px;
+  padding: 0 6vw;
+}
+.echo-quote {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(26px, 3.4vw, 42px);
+  font-weight: 500;
+  color: var(--bone);
+  line-height: 1.32;
+  margin-bottom: 32px;
+}
+.echo-attr {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* Haiku */
+.haiku {
+  background: var(--ink);
+  padding: 22vh 6vw;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.haiku-text {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(20px, 2.4vw, 30px);
+  color: var(--bone);
+  line-height: 2.4;
+  letter-spacing: 0.06em;
+}
+.haiku-translation {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(16px, 1.4vw, 19px);
+  color: var(--bone-3);
+  margin-top: 40px;
+  line-height: 1.6;
+  max-width: 460px;
+}
+.haiku-attr {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-top: 28px;
+}
+
+/* ─── Practice (final activity: iaido + dilemma) ─── */
+.ch-practice {
+  background: var(--ink);
+  padding: 16vh 6vw 18vh;
+  border-top: 1px solid var(--hairline);
+}
+.practice-intro {
+  max-width: 720px;
+  margin-bottom: 64px;
+}
+.practice-stage {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, rgba(20, 9, 12, 0.6), rgba(10, 6, 8, 0.6));
+  border: 1px solid var(--hairline-2);
+  border-radius: 6px;
+  padding: 56px 48px;
+  min-height: 520px;
+  overflow: hidden;
+}
+@media (max-width: 700px) { .practice-stage { padding: 36px 24px; min-height: 580px; } }
+
+.stage-panel {
+  position: relative;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 480ms var(--ease);
+}
+.stage-panel.show { opacity: 1; visibility: visible; }
+.stage-panel.hide-immediate { transition: none; }
+
+/* Intro panel */
+.panel-intro { text-align: center; padding: 30px 0 10px; }
+.panel-intro .label {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.panel-intro .kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(70px, 9vw, 110px);
+  color: var(--bone);
+  margin-bottom: 16px;
+  line-height: 1;
+}
+.panel-intro h3 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+.panel-intro p {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(17px, 1.5vw, 20px);
+  color: var(--bone-2);
+  line-height: 1.6;
+  max-width: 540px;
+  margin: 0 auto 38px;
+}
+
+.btn-zen {
+  display: inline-block;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: transparent;
+  border: 1px solid var(--gold);
+  border-radius: 0;
+  padding: 16px 32px;
+  cursor: pointer;
+  transition: color 280ms var(--ease), background 280ms var(--ease), letter-spacing 280ms var(--ease);
+}
+.btn-zen:hover { background: var(--gold); color: var(--ink); letter-spacing: 0.5em; }
+.btn-zen.ghost { border-color: var(--hairline-2); color: var(--bone-3); }
+.btn-zen.ghost:hover { border-color: var(--gold); color: var(--ink); background: var(--gold); }
+
+/* Iaido panel */
+.panel-iaido { text-align: center; }
+.iaido-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.4em;
+  color: var(--bone-3);
+  text-transform: uppercase;
+  margin-bottom: 36px;
+}
+.iaido-dots { display: flex; gap: 10px; }
+.iaido-dots span {
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 1px solid var(--bone-3);
+  transition: background 220ms var(--ease), border-color 220ms var(--ease), transform 220ms var(--ease);
+}
+.iaido-dots span.win  { background: var(--gold); border-color: var(--gold); transform: scale(1.15); }
+.iaido-dots span.miss { background: var(--oxblood-2); border-color: var(--oxblood-2); transform: scale(1.15); }
+
+.iaido-arena {
+  position: relative;
+  width: min(380px, 80vw);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto 24px;
+}
+.iaido-arena svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.iaido-ring {
+  fill: none;
+  stroke: var(--hairline-2);
+  stroke-width: 1;
+}
+.iaido-ring.closing {
+  stroke: var(--gold);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 8px rgba(201, 169, 106, 0.4));
+}
+.iaido-center {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  pointer-events: none;
+}
+.iaido-prompt {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(80px, 12vw, 140px);
+  font-weight: 900;
+  color: var(--bone);
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 80ms linear, transform 80ms var(--ease);
+  text-shadow: 0 0 40px rgba(201, 169, 106, 0.6), 0 0 90px rgba(201, 169, 106, 0.3);
+}
+.iaido-prompt.fire {
+  opacity: 1;
+  transform: scale(1);
+  color: var(--gold-2);
+}
+.iaido-state {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.5em;
+  color: var(--bone-3);
+  text-transform: uppercase;
+  text-align: center;
+  margin-top: 8px;
+  min-height: 18px;
+}
+.iaido-feedback {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(18px, 1.8vw, 24px);
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  text-align: center;
+  margin: 20px 0 12px;
+  min-height: 32px;
+  opacity: 0;
+  transition: opacity 240ms var(--ease);
+}
+.iaido-feedback.show { opacity: 1; }
+.iaido-feedback.win  { color: var(--gold-2); text-shadow: 0 0 20px rgba(201, 169, 106, 0.45); }
+.iaido-feedback.miss { color: var(--oxblood-2); }
+
+.iaido-arena.armed { cursor: pointer; }
+
+/* Iaido slash inside the arena only */
+.iaido-slash {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  overflow: hidden;
+}
+.iaido-slash::before {
+  content: '';
+  position: absolute; top: -10%; left: -20%; right: -20%; bottom: -10%;
+  background: linear-gradient(108deg,
+    transparent 47%,
+    rgba(255,255,255,0.95) 49.5%,
+    rgba(201, 169, 106, 1) 50%,
+    rgba(255,255,255,0.95) 50.5%,
+    transparent 53%);
+  transform: translateX(-110%);
+  filter: blur(0.5px);
+}
+.iaido-slash.fire { opacity: 1; }
+.iaido-slash.fire::before { animation: iai-go 480ms cubic-bezier(0.6,0,0.35,1) forwards; }
+@keyframes iai-go {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(110%); }
+}
+
+/* Iaido result */
+.panel-summary { text-align: center; padding: 30px 0 14px; }
+.summary-grade {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(80px, 12vw, 140px);
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 18px;
+}
+.summary-rank {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(20px, 2.2vw, 26px);
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--bone);
+  margin-bottom: 16px;
+}
+.summary-verdict {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(17px, 1.5vw, 20px);
+  color: var(--bone-2);
+  max-width: 540px;
+  margin: 0 auto 36px;
+  line-height: 1.6;
+}
+.summary-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+/* Dilemma panel */
+.panel-dilemma {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  padding: 20px 0;
+}
+.dilemma-meta {
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.4em;
+  color: var(--bone-3);
+  text-transform: uppercase;
+  text-align: center;
+}
+.dilemma-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.dilemma-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(18px, 1.7vw, 22px);
+  color: var(--bone);
+  line-height: 1.55;
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+  font-style: italic;
+}
+.dilemma-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.dilemma-opt {
+  display: block;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(16px, 1.4vw, 18px);
+  color: var(--bone-2);
+  background: rgba(243, 236, 229, 0.02);
+  border: 1px solid var(--hairline-2);
+  padding: 18px 22px;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.5;
+  transition: background 240ms var(--ease), border-color 240ms var(--ease), color 240ms var(--ease), transform 240ms var(--ease);
+}
+.dilemma-opt:hover {
+  background: rgba(201, 169, 106, 0.06);
+  border-color: var(--gold);
+  color: var(--bone);
+  transform: translateX(4px);
+}
+.dilemma-progress {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.dilemma-progress span {
+  width: 24px; height: 2px;
+  background: var(--bone-3);
+  opacity: 0.25;
+  transition: opacity 280ms var(--ease), background 280ms var(--ease);
+}
+.dilemma-progress span.done { opacity: 1; background: var(--gold); }
+
+/* Final result */
+.panel-result { text-align: center; padding: 18px 0; }
+.result-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(100px, 16vw, 180px);
+  font-weight: 900;
+  background: linear-gradient(180deg, var(--gold-2) 0%, var(--oxblood-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1;
+  margin-bottom: 14px;
+}
+.result-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(20px, 2.2vw, 28px);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 22px;
+}
+.result-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(17px, 1.5vw, 21px);
+  color: var(--bone-2);
+  line-height: 1.65;
+  max-width: 560px;
+  margin: 0 auto 32px;
+}
+
+/* Secret */
+.secret-chapter {
+  position: relative;
+  background: linear-gradient(180deg, var(--ink) 0%, #150a0e 60%, var(--ink) 100%);
+  padding: 18vh 6vw;
+  text-align: center;
+  overflow: hidden;
+  display: none;
+}
+.secret-chapter.revealed { display: block; animation: secret-in 1800ms var(--ease) forwards; }
+@keyframes secret-in {
+  from { opacity: 0; transform: translateY(60px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.secret-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: clamp(80px, 14vw, 200px);
+  font-weight: 900;
+  background: linear-gradient(180deg, var(--gold-2) 0%, var(--oxblood-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1;
+  margin-bottom: 24px;
+}
+.secret-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(20px, 2.4vw, 28px);
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 32px;
+}
+.secret-body {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(18px, 1.8vw, 24px);
+  color: var(--bone-2);
+  line-height: 1.6;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* Colophon */
+.colophon {
+  background: var(--ink-2);
+  padding: 80px 6vw 120px;
+  text-align: center;
+  border-top: 1px solid var(--hairline);
+}
+.colo-mark {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 46px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 22px;
+}
+.colo-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--bone-3);
+  max-width: 520px;
+  margin: 0 auto 16px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.colo-meta {
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--ash);
+  margin-top: 30px;
+}
+
+/* ─── CHRONICLE — Interactive 1083-year slider ─── */
+.ch-chronicle {
+  background: linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 60%, var(--ink) 100%);
+  padding: 16vh 6vw 16vh;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+.chronicle-head { max-width: 720px; margin: 0 auto 64px; text-align: center; }
+.chronicle-head .ch-num { display: block; margin-bottom: 18px; }
+.chronicle-head .ch-kanji { margin: 0 auto 4px; }
+.chronicle-head .ch-title { margin-bottom: 14px; }
+.chronicle-head .ch-lede { margin: 0 auto; }
+
+.chronicle-card {
+  max-width: 880px;
+  min-height: 220px;
+  margin: 0 auto 48px;
+  background: linear-gradient(180deg, rgba(20,9,12,0.55), rgba(10,6,8,0.55));
+  border: 1px solid var(--hairline-2);
+  border-radius: 6px;
+  padding: 36px 40px;
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 32px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  transition: opacity 240ms var(--ease);
+}
+.chronicle-card::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--gold), var(--oxblood-2));
+  opacity: 0.55;
+}
+.chronicle-card.swap { opacity: 0; }
+.chron-kanji {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 88px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 30px rgba(201, 169, 106, 0.25);
+}
+.chron-content { color: var(--bone); }
+.chron-year {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.chron-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone);
+  margin-bottom: 14px;
+}
+.chron-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(16px, 1.3vw, 19px);
+  color: var(--bone-2);
+  line-height: 1.6;
+  max-width: 600px;
+}
+@media (max-width: 700px) {
+  .chronicle-card { grid-template-columns: 1fr; text-align: center; padding: 28px 22px; }
+  .chron-kanji { font-size: 64px; }
+  .chron-text { margin: 0 auto; }
+}
+
+.chronicle-track-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  position: relative;
+  user-select: none;
+}
+.chronicle-eras {
+  display: flex;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--bone-3);
+  margin-bottom: 14px;
+}
+.chronicle-eras span {
+  text-align: center;
+  border-left: 1px solid var(--hairline-2);
+  padding: 6px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chronicle-eras span:first-child { border-left: 0; }
+
+.chronicle-track {
+  position: relative;
+  height: 72px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.chronicle-track::before {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 50%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--bone-3) 6%, var(--bone-3) 94%, transparent);
+  opacity: 0.32;
+}
+.chronicle-tick {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 1.5px solid var(--bone-3);
+  transition: transform 220ms var(--ease), border-color 220ms var(--ease), background 220ms var(--ease), box-shadow 220ms var(--ease);
+  cursor: pointer;
+  z-index: 2;
+}
+.chronicle-tick:hover {
+  border-color: var(--gold);
+  transform: translate(-50%, -50%) scale(1.25);
+}
+.chronicle-tick.active {
+  background: var(--gold);
+  border-color: var(--gold-2);
+  transform: translate(-50%, -50%) scale(1.5);
+  box-shadow: 0 0 20px rgba(201, 169, 106, 0.65);
+}
+.chronicle-tick-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 14px;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: var(--bone-3);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 220ms var(--ease), color 220ms var(--ease);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.chronicle-tick:hover .chronicle-tick-label { opacity: 1; }
+.chronicle-tick.active .chronicle-tick-label { opacity: 1; color: var(--gold); }
+
+.chronicle-scrubber {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+  left: 0;
+  transition: left 280ms var(--ease-out);
+}
+.chronicle-scrubber.dragging { transition: none; }
+.chronicle-scrubber::before {
+  content: '';
+  position: absolute; top: -42px; left: 50%; transform: translateX(-50%);
+  width: 1px; height: 36px;
+  background: linear-gradient(to bottom, transparent, var(--gold));
+  opacity: 0.7;
+}
+.chronicle-scrubber::after {
+  content: '';
+  position: absolute; bottom: -42px; left: 50%; transform: translateX(-50%);
+  width: 1px; height: 36px;
+  background: linear-gradient(to top, transparent, var(--gold));
+  opacity: 0.7;
+}
+
+.chronicle-hint {
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.5em;
+  color: var(--bone-3);
+  text-transform: uppercase;
+  margin-top: 56px;
+  opacity: 0.7;
+}
+
+@media (max-width: 760px) {
+  .chronicle-track-wrap { overflow-x: auto; overflow-y: hidden; padding-bottom: 14px; }
+  .chronicle-track { min-width: 720px; }
+  .chronicle-eras { min-width: 720px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill" id="progress-fill"></div></div>
+
+<button class="audio-toggle" id="audio-toggle" aria-label="Toggle ambient sound">
+  <span class="dot"></span><span class="label">Sound · Off</span>
+</button>
+
+<nav class="chapter-rail" id="chapter-rail">
+  <a href="#origin">I · Origin</a>
+  <a href="#bushido">II · Bushidō</a>
+  <a href="#katana">III · Katana</a>
+  <a href="#sengoku">IV · Sengoku</a>
+  <a href="#shogun">V · Shōgun</a>
+  <a href="#three">VI · Three Forms</a>
+  <a href="#twilight">VII · Twilight</a>
+  <a href="#echo">VIII · Echo</a>
+</nav>
+
+<div class="timeline" id="timeline">
+  <span class="tl-bar"></span>
+  <a class="tl-node" data-target="#origin">794</a>
+  <a class="tl-node" data-target="#bushido">道</a>
+  <a class="tl-node" data-target="#katana">刀</a>
+  <a class="tl-node" data-target="#sengoku">1467</a>
+  <a class="tl-node" data-target="#shogun">1603</a>
+  <a class="tl-node" data-target="#three">三</a>
+  <a class="tl-node" data-target="#twilight">1868</a>
+  <a class="tl-node" data-target="#echo">Now</a>
+</div>
+
+<!-- HERO -->
+<section class="ch ch-hero" id="hero">
+  <div class="hero-stage">
+    <div class="hero-frame">
+      <div class="hero-layer l1 active"></div>
+      <div class="hero-layer l2"></div>
+      <div class="hero-layer l3"></div>
+      <div class="hero-layer l4"></div>
+      <div class="hero-layer l5"></div>
+    </div>
+    <div class="hero-text">
+      <div class="hero-kanji">侍</div>
+      <div class="hero-title">The Way of the Warrior</div>
+      <div class="hero-sub">A thousand years of bushidō, in eight chapters</div>
+    </div>
+  </div>
+  <div class="scroll-cue">Scroll</div>
+</section>
+
+<!-- CHRONICLE — Interactive 1083-year scrubber -->
+<section class="ch ch-chronicle" id="chronicle">
+  <div class="chronicle-head">
+    <div class="ch-num">Chronicle</div>
+    <div class="ch-kanji">年表</div>
+    <h2 class="ch-title">A Thousand Years</h2>
+    <p class="ch-lede">Drag the scrubber. The samurai story in seventeen moments — capital to capital, sword to silence.</p>
+  </div>
+
+  <div class="chronicle-card" id="chronicle-card">
+    <div class="chron-kanji" id="chron-kanji">—</div>
+    <div class="chron-content">
+      <div class="chron-year" id="chron-year">—</div>
+      <div class="chron-title" id="chron-title">—</div>
+      <p class="chron-text" id="chron-text">—</p>
+    </div>
+  </div>
+
+  <div class="chronicle-track-wrap">
+    <div class="chronicle-eras" aria-hidden="true">
+      <span style="flex: 391">Heian</span>
+      <span style="flex: 151">Kamakura</span>
+      <span style="flex: 267">Muromachi · Sengoku</span>
+      <span style="flex: 265">Edo</span>
+      <span style="flex: 9">M.</span>
+    </div>
+    <div class="chronicle-track" id="chronicle-track" role="slider" aria-label="Samurai history scrubber" tabindex="0">
+      <div class="chronicle-scrubber" id="chronicle-scrubber"></div>
+      <!-- ticks injected by JS -->
+    </div>
+    <div class="chronicle-hint">Drag · or use ← →</div>
+  </div>
+</section>
+
+<!-- I -->
+<section class="ch ch-origin" id="origin">
+  <div class="text-col">
+    <div class="ch-num">Chapter I · 794–1185</div>
+    <div class="ch-kanji">起源</div>
+    <h2 class="ch-title">Origin</h2>
+    <p class="ch-lede">A class of men who carried bows on horseback became the guardians of an emperor too refined to fight for himself.</p>
+    <span class="divider"></span>
+    <div class="ch-body">
+      <p>The samurai were not born of war. They were born of <em>property</em>. In the late Heian period, the imperial court in Kyoto had grown ornamental — its aristocracy occupied with poetry, perfume, and the precise folding of silk. Far from the capital, the provincial estates needed someone to enforce the law, collect the rice tax, and turn back bandits. The men who did this work rode horses and carried bows. They called themselves <em>bushi</em>: those who serve.</p>
+      <p>Within two centuries they had inverted the order. The Taira clan seized the court in 1160. The Minamoto crushed the Taira in 1185. From that war emerged the first <em>shōgun</em> — a warlord ruling in the emperor's name, from a city of warriors at Kamakura. The men who had been hired to defend the aristocracy had become its rulers.</p>
+    </div>
+  </div>
+  <div class="image-col"></div>
+</section>
+
+<!-- II -->
+<section class="ch ch-bushido" id="bushido">
+  <div class="ch-num">Chapter II</div>
+  <div class="ch-kanji">武士道</div>
+  <h2 class="ch-title">Bushidō</h2>
+  <p class="ch-lede">Seven virtues, codified centuries after the fact, that the warrior class either lived by or pretended to.</p>
+  <span class="divider"></span>
+  <div class="ch-body">
+    <p>Bushidō — "the way of the warrior" — was never a single written code. It was a slow accretion of conduct, Buddhist temperament, Confucian duty, and Shintō reverence, formalized only in the Edo period when there was little fighting left to do. What survived was a moral structure of seven words. Each is a kanji you could spend a life thinking about.</p>
+  </div>
+
+  <div class="virtues">
+    <div class="virtue"><div class="v-kanji-wrap"><div class="v-kanji">義</div></div><div><div class="v-name">Gi · Rectitude</div><div class="v-text">The clearest of the seven: do what is right, without bargaining. A warrior who haggles over justice has lost it.</div></div></div>
+    <div class="virtue"><div class="v-kanji-wrap"><div class="v-kanji">勇</div></div><div><div class="v-name">Yū · Courage</div><div class="v-text">Not the absence of fear — bravery without wisdom is a child running into fire. The samurai's courage is calm, deliberate, and chosen.</div></div></div>
+    <div class="virtue"><div class="v-kanji-wrap"><div class="v-kanji">仁</div></div><div><div class="v-name">Jin · Benevolence</div><div class="v-text">Power is empty without mercy. The strong protect the weak — or they aren't strong, they're simply heavy.</div></div></div>
+    <div class="virtue"><div class="v-kanji-wrap"><div class="v-kanji">礼</div></div><div><div class="v-name">Rei · Respect</div><div class="v-text">The way you enter a room. The way you bow. The way you sheathe a sword. Form is the body of meaning.</div></div></div>
+    <div class="virtue"><div class="v-kanji-wrap"><div class="v-kanji">誠</div></div><div><div class="v-name">Makoto · Honesty</div><div class="v-text">A samurai's word stands. There is no need to write contracts; "I will" is a contract. To lie is to forfeit the rank that gave the lie its weight.</div></div></div>
+    <div class="virtue"><div class="v-kanji-wrap"><div class="v-kanji">名誉</div></div><div><div class="v-name">Meiyo · Honor</div><div class="v-text">Reputation is the only currency that compounds across generations. Lose it once and your children inherit the loss.</div></div></div>
+    <div class="virtue"><div class="v-kanji-wrap"><div class="v-kanji">忠義</div></div><div><div class="v-name">Chūgi · Loyalty</div><div class="v-text">The lord is owed everything — even death. This is the virtue the rest of the world finds hardest to translate, and the samurai found hardest to refuse.</div></div></div>
+  </div>
+</section>
+
+<!-- HAIKU -->
+<section class="haiku">
+  <div class="haiku-text">
+    死なうかと<br>
+    囁かれけり<br>
+    花の蔭
+  </div>
+  <p class="haiku-translation">"Shall we die together?"<br>they whisper, hushed —<br>under the cherry blossoms.</p>
+  <div class="haiku-attr">— Issa, 1763–1828</div>
+</section>
+
+<!-- III -->
+<section class="ch ch-katana" id="katana">
+  <div class="katana-stage" id="katana-stage">
+    <div class="katana-bg"></div>
+    <canvas id="katana-spark-canvas"></canvas>
+    <svg class="katana-svg" viewBox="0 0 1400 100" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+      <path class="hilt-fill" d="M 60 44 L 60 56 L 220 56 L 220 44 Z"/>
+      <line x1="80"  y1="44" x2="80"  y2="56" stroke="#3b2a2a" stroke-width="1"/>
+      <line x1="110" y1="44" x2="110" y2="56" stroke="#3b2a2a" stroke-width="1"/>
+      <line x1="140" y1="44" x2="140" y2="56" stroke="#3b2a2a" stroke-width="1"/>
+      <line x1="170" y1="44" x2="170" y2="56" stroke="#3b2a2a" stroke-width="1"/>
+      <line x1="200" y1="44" x2="200" y2="56" stroke="#3b2a2a" stroke-width="1"/>
+      <ellipse class="tsuba" cx="234" cy="50" rx="10" ry="22"/>
+      <path class="blade-fill" d="M 244 47 Q 600 38 1370 48 L 1390 50 L 1370 52 Q 600 62 244 53 Z"/>
+      <path class="blade-edge" d="M 244 47 Q 600 38 1370 48 L 1390 50 L 1370 52 Q 600 62 244 53"/>
+    </svg>
+    <div class="katana-text">
+      <div class="ch-num">Chapter III</div>
+      <div class="ch-kanji">刀</div>
+      <h2 class="ch-title">Katana</h2>
+      <p class="katana-quote">"The sword is the soul of the samurai. If any of them forget it, or lose it, none will excuse him."</p>
+      <div class="katana-attr">— Tokugawa Ieyasu</div>
+    </div>
+  </div>
+</section>
+
+<!-- IV -->
+<section class="ch ch-sengoku" id="sengoku">
+  <div class="sengoku-bg"></div>
+  <div class="sengoku-content">
+    <div class="ch-num">Chapter IV · 1467–1603</div>
+    <div class="ch-kanji">戦国</div>
+    <h2 class="ch-title">Sengoku</h2>
+    <p class="ch-lede">The hundred years of warring states. The age that broke Japan, and then made it.</p>
+    <span class="divider"></span>
+    <div class="ch-body">
+      <p>The Ōnin War detonated the order. Kyoto burned for ten years. The shōgunate became a name without a country, and every province became its own kingdom under its own warlord — its own <em>daimyō</em>. For the next century and a half there was never peace longer than a season. The samurai who survived this period were not the same animal as the courtly bushi of Heian; they were professional killers in a culture that had forgotten how to live without them.</p>
+      <p>And yet — out of those hundred years came tea ceremony, ink painting, the perfected katana, Nō theatre's quiet violence, and finally the unifiers: Oda Nobunaga, Toyotomi Hideyoshi, Tokugawa Ieyasu. Three men, each colder than the last, each ending a war the previous had begun. The Battle of Sekigahara in 1600 chose between them. <em>The smoke cleared. Japan had a single ruler again.</em></p>
+    </div>
+    <div class="sengoku-stats">
+      <div class="sengoku-stat"><div class="sengoku-stat-num" data-count="160000" data-suffix="">0</div><div class="sengoku-stat-label">Soldiers at Sekigahara</div></div>
+      <div class="sengoku-stat"><div class="sengoku-stat-num" data-count="6" data-suffix=" hours">0</div><div class="sengoku-stat-label">Duration of the battle</div></div>
+      <div class="sengoku-stat"><div class="sengoku-stat-num" data-count="265" data-suffix=" years">0</div><div class="sengoku-stat-label">Of Tokugawa peace it bought</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- V -->
+<section class="ch ch-shogun" id="shogun">
+  <div class="image-col"></div>
+  <div class="text-col">
+    <div class="ch-num">Chapter V · 1603–1868</div>
+    <div class="ch-kanji">将軍</div>
+    <h2 class="ch-title">Shōgun</h2>
+    <p class="ch-lede">When the war ended, the warriors stayed. There were a million of them, and nothing left to fight.</p>
+    <span class="divider"></span>
+    <div class="ch-body">
+      <p>The Tokugawa shogunate ruled for two and a half centuries. The country was sealed: no entering, no leaving, no Christianity, no firearms beyond the state's. The peace was so complete that the samurai class — six percent of Japan, hereditary, armed, expensively maintained — slowly forgot how to fight. They became bureaucrats, magistrates, tax collectors, debt-ridden bookkeepers. They wore their swords to the office.</p>
+      <p>This is when bushidō was finally written down. <em>Hagakure</em> — "Hidden Leaves" — was dictated by a retired warrior named Yamamoto Tsunetomo in 1716, a man who had never been to war and was haunted by it. "The way of the samurai is found in death," he said. He meant: the samurai is most alive when most willing to die. He wrote this surrounded by samurai who, after a century of peace, mostly wanted to nap.</p>
+    </div>
+  </div>
+</section>
+
+<!-- VI -->
+<section class="ch ch-three" id="three">
+  <div class="ch-num">Chapter VI</div>
+  <div class="ch-kanji">三形</div>
+  <h2 class="ch-title">Three Forms</h2>
+  <p class="ch-lede">What the samurai dreamed they were, when no one was watching.</p>
+  <span class="divider"></span>
+  <div class="ch-body">
+    <p>Japanese art is full of samurai images that are not, technically, samurai. The painter Kishi Ganku drew tigers. The poet Issa drew cherry blossoms. The Zen monk Hakuin drew Daruma — the founder of Zen — in violent, single-stroke ink. None of them painted what they saw. They painted what the warrior thought he was: <em>ferocity</em>, <em>impermanence</em>, <em>discipline</em>. <em>Click any to read more.</em></p>
+  </div>
+
+  <div class="vignettes">
+    <div class="vignette v-tiger" data-vid="tiger">
+      <div class="vignette-img"></div>
+      <div class="vignette-overlay">
+        <div class="vignette-kanji">虎</div>
+        <div class="vignette-name">Tora · Tiger</div>
+        <div class="vignette-meaning">No tigers in Japan. They drew them anyway — as the thing the warrior most wanted to be.</div>
+      </div>
+    </div>
+    <div class="vignette v-blossom" data-vid="blossom">
+      <div class="vignette-img"></div>
+      <div class="vignette-overlay">
+        <div class="vignette-kanji">桜</div>
+        <div class="vignette-name">Sakura · Blossom</div>
+        <div class="vignette-meaning">Beautiful for one week. The petals fall while still perfect. <em>So should a life.</em></div>
+      </div>
+    </div>
+    <div class="vignette v-ink" data-vid="ink">
+      <div class="vignette-img"></div>
+      <div class="vignette-overlay">
+        <div class="vignette-kanji">墨</div>
+        <div class="vignette-name">Sumi · Ink</div>
+        <div class="vignette-meaning">One stroke, no revision. The brush touches the paper and whatever happens is final. Like the cut.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VII -->
+<section class="ch ch-twilight" id="twilight">
+  <div class="image-col"></div>
+  <div>
+    <div class="ch-num">Chapter VII · 1868–1877</div>
+    <div class="ch-kanji">黄昏</div>
+    <h2 class="ch-title">Twilight</h2>
+    <p class="ch-lede">The Meiji Emperor ended them with a paragraph.</p>
+    <span class="divider"></span>
+    <div class="ch-body">
+      <p>In 1853, an American admiral named Perry sailed four black ships into Edo Bay and demanded the country open. It did. The shogunate that had sealed Japan for 250 years could not survive the question of what to do next. By 1868, the emperor's faction had won a brief civil war, the shōgun had resigned, and the country was a constitutional monarchy with railroads being laid.</p>
+      <p>In 1876, the new government issued the <em>Haitōrei</em> edict: no one but soldiers and police may carry a sword. The samurai class — abolished by decree, pensioned off, suddenly indistinguishable from anyone else. The last serious uprising, the Satsuma Rebellion of 1877, ended in the suicide of Saigō Takamori, the most respected warrior of his generation, on a hill above Kagoshima. He was 49. He had served three emperors, two shōguns, and one impossible idea.</p>
+    </div>
+  </div>
+</section>
+
+<!-- VIII -->
+<section class="ch ch-echo" id="echo">
+  <div class="echo-bg"></div>
+  <div class="echo-content">
+    <div class="ch-num">Chapter VIII · Now</div>
+    <p class="echo-quote">"The way of the warrior is not death. It is the willingness to live as though every act mattered, because eventually one will."</p>
+    <div class="echo-attr">Echo</div>
+  </div>
+</section>
+
+<!-- PRACTICE — final activity: iaido draw + bushidō dilemma -->
+<section class="ch ch-practice" id="practice">
+  <div class="practice-intro">
+    <div class="ch-num">Chapter IX · Practice</div>
+    <div class="ch-kanji">練習</div>
+    <h2 class="ch-title">The Test</h2>
+    <p class="ch-lede">You have read about the way. Now try it. First the cut. Then the harder thing.</p>
+    <span class="divider"></span>
+  </div>
+
+  <div class="practice-stage" id="practice-stage">
+
+    <!-- Intro -->
+    <div class="stage-panel panel-intro show" data-panel="intro">
+      <div class="label">Iaido · 居合道</div>
+      <div class="kanji">抜</div>
+      <h3>The Draw</h3>
+      <p>The way of drawing. You face an opponent in stillness. When the moment opens, you cut — once, with no rehearsal. Five rounds. Click the instant <em>抜</em> appears. Too early is dishonor; too late is death.</p>
+      <button class="btn-zen" data-action="begin-iaido">Begin</button>
+    </div>
+
+    <!-- Iaido game -->
+    <div class="stage-panel panel-iaido" data-panel="iaido">
+      <div class="iaido-meta">
+        <span data-round-label>Round 1 of 5</span>
+        <div class="iaido-dots" id="iaido-dots">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="iaido-arena" id="iaido-arena">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+          <circle class="iaido-ring" cx="50" cy="50" r="48"/>
+          <circle class="iaido-ring closing" id="iaido-ring-closing" cx="50" cy="50" r="48" stroke-dasharray="301.6" stroke-dashoffset="0"/>
+        </svg>
+        <div class="iaido-center"><div class="iaido-prompt" id="iaido-prompt">抜</div></div>
+        <div class="iaido-slash" id="iaido-slash"></div>
+      </div>
+      <div class="iaido-state" id="iaido-state">Wait.</div>
+      <div class="iaido-feedback" id="iaido-feedback"></div>
+    </div>
+
+    <!-- Iaido summary -->
+    <div class="stage-panel panel-summary" data-panel="summary">
+      <div class="summary-grade" id="summary-grade">—</div>
+      <div class="summary-rank" id="summary-rank">—</div>
+      <p class="summary-verdict" id="summary-verdict">—</p>
+      <div class="summary-actions">
+        <button class="btn-zen" data-action="begin-dilemma">Continue the path</button>
+        <button class="btn-zen ghost" data-action="restart-iaido">Try again</button>
+      </div>
+    </div>
+
+    <!-- Dilemma -->
+    <div class="stage-panel panel-dilemma" data-panel="dilemma">
+      <div class="dilemma-meta" id="dilemma-meta">Scenario 1 of 6</div>
+      <div class="dilemma-title" id="dilemma-title">—</div>
+      <p class="dilemma-text" id="dilemma-text">—</p>
+      <div class="dilemma-options" id="dilemma-options"></div>
+      <div class="dilemma-progress" id="dilemma-progress">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <!-- Final result -->
+    <div class="stage-panel panel-result" data-panel="result">
+      <div class="result-kanji" id="result-kanji">—</div>
+      <div class="result-name" id="result-name">—</div>
+      <p class="result-text" id="result-text">—</p>
+      <div class="summary-actions">
+        <button class="btn-zen ghost" data-action="restart-all">Walk the path again</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- SECRET (type "bushido" to reveal) -->
+<section class="secret-chapter" id="secret">
+  <div class="secret-kanji">心</div>
+  <div class="secret-title">Chapter IX · Shin · Heart</div>
+  <div class="secret-body">
+    <p>The samurai is gone. What is left is the question he kept asking. <em>How shall I be present, when every choice is the only one?</em> The katana rests in a museum. The code does not.</p>
+  </div>
+</section>
+
+<!-- MODAL -->
+<div class="modal" id="vignette-modal" role="dialog" aria-modal="true">
+  <button class="modal-close" id="modal-close">Close · Esc</button>
+  <div class="modal-inner">
+    <div class="modal-img" id="modal-img"></div>
+    <div class="modal-body">
+      <div class="modal-kanji" id="modal-kanji"></div>
+      <div class="modal-name" id="modal-name"></div>
+      <div class="modal-text" id="modal-text"></div>
+    </div>
+  </div>
+</div>
+
+<!-- COLOPHON -->
+<footer class="colophon">
+  <div class="colo-mark">侍</div>
+  <p class="colo-text">A story told in eight chapters with images from the public domain — Wikimedia Commons, the Metropolitan Museum of Art, and the Library of Congress. Type set in Cinzel, Cormorant Garamond, and Noto Serif JP.</p>
+  <p class="colo-text">Ren McCoy · Period 3 Project</p>
+  <div class="colo-meta">Reload to begin again</div>
+</footer>
+
+<script>
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* In-view observer */
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) {
+      e.target.classList.add('in-view');
+      e.target.dispatchEvent(new CustomEvent('chapter-enter'));
+    }
+  }
+}, { rootMargin: '0px 0px -18% 0px', threshold: 0.05 });
+document.querySelectorAll('.ch, .haiku').forEach(s => io.observe(s));
+
+/* Hero morph */
+(function heroMorph() {
+  const layers = document.querySelectorAll('.hero-layer');
+  if (!layers.length) return;
+  let i = 0;
+  setInterval(() => {
+    layers[i].classList.remove('active');
+    i = (i + 1) % layers.length;
+    layers[i].classList.add('active');
+  }, 5200);
+})();
+
+/* Progress + chapter rail + timeline active state */
+const progressFill = document.getElementById('progress-fill');
+const chapterRail  = document.getElementById('chapter-rail');
+const timeline     = document.getElementById('timeline');
+const chapterLinks = Array.from(document.querySelectorAll('.chapter-rail a'));
+const timelineNodes = Array.from(document.querySelectorAll('.tl-node'));
+const sections     = chapterLinks.map(a => document.querySelector(a.getAttribute('href')));
+
+function onScroll() {
+  const sc = window.scrollY;
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = Math.min(1, Math.max(0, sc / docH));
+  progressFill.style.height = (pct * 100) + '%';
+
+  const mid = sc + window.innerHeight / 2;
+  let active = -1, best = Infinity;
+  sections.forEach((s, idx) => {
+    if (!s) return;
+    const rect = s.getBoundingClientRect();
+    const top = sc + rect.top;
+    const sectionMid = top + rect.height / 2;
+    const d = Math.abs(sectionMid - mid);
+    if (d < best) { best = d; active = idx; }
+  });
+  chapterLinks.forEach((a, idx) => a.classList.toggle('active', idx === active));
+  timelineNodes.forEach((n, idx) => n.classList.toggle('active', idx === active));
+
+  if (sc > window.innerHeight * 0.6) timeline.classList.add('visible');
+  else timeline.classList.remove('visible');
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+/* Chapter rail visibility */
+const RAIL_ZONE_WIDTH = 140;
+let railHideTimer = null;
+function showRail() { clearTimeout(railHideTimer); chapterRail.classList.add('visible'); }
+function scheduleHideRail() {
+  clearTimeout(railHideTimer);
+  railHideTimer = setTimeout(() => chapterRail.classList.remove('visible'), 280);
+}
+window.addEventListener('mousemove', (e) => {
+  const pastHero = window.scrollY > window.innerHeight * 0.6;
+  if (!pastHero) { scheduleHideRail(); return; }
+  if (e.clientX > window.innerWidth - RAIL_ZONE_WIDTH) showRail();
+  else scheduleHideRail();
+});
+chapterRail.addEventListener('mouseenter', showRail);
+chapterRail.addEventListener('mouseleave', scheduleHideRail);
+
+/* Smooth scroll */
+function scrollToTarget(sel) {
+  const t = document.querySelector(sel);
+  if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+chapterLinks.forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); scrollToTarget(a.getAttribute('href')); }));
+timelineNodes.forEach(n => n.addEventListener('click', (e) => { e.preventDefault(); scrollToTarget(n.dataset.target); }));
+
+/* Hero parallax */
+const heroText = document.querySelector('.hero-text');
+const heroFrame = document.querySelector('.hero-frame');
+function heroParallax() {
+  const sc = window.scrollY;
+  const vh = window.innerHeight;
+  if (sc > vh) return;
+  const p = sc / vh;
+  if (heroText) {
+    heroText.style.transform = `translateY(${p * -40}px) scale(${1 - p * 0.08})`;
+    heroText.style.opacity = String(1 - p * 1.4);
+  }
+  if (heroFrame) {
+    heroFrame.style.transform = `scale(${1 + p * 0.06})`;
+    heroFrame.style.opacity = String(1 - p * 0.6);
+  }
+}
+window.addEventListener('scroll', heroParallax, { passive: true });
+heroParallax();
+
+/* Quiet WebAudio (off by default; click toggle) */
+const audio = (function audioEngine() {
+  let actx = null, on = false;
+  function ensure() { if (actx) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  function tone(freq, dur, type = 'sine', vol = 0.08) {
+    if (!on || !actx) return;
+    const o = actx.createOscillator(); o.type = type; o.frequency.value = freq;
+    const g = actx.createGain();
+    o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  return {
+    toggle() { ensure(); if (!actx) return false; if (actx.state === 'suspended') actx.resume(); on = !on; return on; },
+    bell()  { tone(880, 1.2, 'sine', 0.05); tone(1320, 0.9, 'sine', 0.03); },
+    slash() {
+      if (!on || !actx) return;
+      const bufSize = actx.sampleRate * 0.22;
+      const buf = actx.createBuffer(1, bufSize, actx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2);
+      const src = actx.createBufferSource(); src.buffer = buf;
+      const f = actx.createBiquadFilter(); f.type = 'highpass';
+      f.frequency.setValueAtTime(800, actx.currentTime);
+      f.frequency.exponentialRampToValueAtTime(6000, actx.currentTime + 0.2);
+      const g = actx.createGain(); g.gain.value = 0.12;
+      src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+    },
+    get on() { return on; }
+  };
+})();
+const audioBtn = document.getElementById('audio-toggle');
+audioBtn.addEventListener('click', () => {
+  const isOn = audio.toggle();
+  audioBtn.classList.toggle('on', isOn);
+  audioBtn.querySelector('.label').textContent = 'Sound · ' + (isOn ? 'On' : 'Off');
+});
+
+/* Katana sparks — auto-emit at blade tip during draw, click anywhere for a strike */
+(function katanaSparks() {
+  const stage = document.getElementById('katana-stage');
+  const c = document.getElementById('katana-spark-canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let W, H, dpr = Math.min(devicePixelRatio || 1, 2);
+  function resize() {
+    const r = c.getBoundingClientRect();
+    W = r.width; H = r.height;
+    c.width = W * dpr; c.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  addEventListener('resize', resize);
+  const sparks = [];
+  function emit(x, y, n = 20, power = 1) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (1.5 + Math.random() * 4) * power;
+      sparks.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1,
+        life: 0, max: 500 + Math.random() * 500,
+        size: 1 + Math.random() * 1.6,
+        hue: 38 + Math.random() * 24,
+      });
+    }
+  }
+  function tipNow() {
+    const svg = stage.querySelector('.katana-svg');
+    if (!svg) return null;
+    const r = svg.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    return { x: r.right - sr.left - 12, y: r.top - sr.top + r.height / 2 };
+  }
+  const section = document.getElementById('katana');
+  let started = false;
+  section.addEventListener('chapter-enter', () => {
+    if (reduce || started) return;
+    started = true;
+    let n = 0;
+    const id = setInterval(() => {
+      const t = tipNow();
+      if (!t) return;
+      emit(t.x, t.y, 4, 1);
+      n++;
+      if (n > 30) { clearInterval(id); audio.slash(); }
+    }, 80);
+  });
+  stage.addEventListener('click', (e) => {
+    const sr = stage.getBoundingClientRect();
+    emit(e.clientX - sr.left, e.clientY - sr.top, 50, 1.8);
+    audio.slash();
+  });
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(40, now - last); last = now;
+    ctx.clearRect(0, 0, W, H);
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life += dt;
+      if (s.life > s.max) { sparks.splice(i, 1); continue; }
+      s.vy += 0.07;
+      s.x += s.vx; s.y += s.vy;
+      const a = 1 - s.life / s.max;
+      ctx.beginPath();
+      ctx.fillStyle = `hsla(${s.hue}, 90%, ${60 + a * 20}%, ${a})`;
+      ctx.arc(s.x, s.y, s.size * a + 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  if (!reduce) requestAnimationFrame(tick);
+})();
+
+/* Sengoku counters */
+(function statCounters() {
+  const section = document.getElementById('sengoku');
+  const nums = section.querySelectorAll('.sengoku-stat-num');
+  let fired = false;
+  section.addEventListener('chapter-enter', () => {
+    if (fired) return;
+    fired = true;
+    nums.forEach(el => {
+      const target = parseInt(el.dataset.count, 10);
+      const suffix = el.dataset.suffix || '';
+      const dur = 1800;
+      const t0 = performance.now();
+      function step(now) {
+        const k = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - k, 3);
+        const v = Math.round(target * eased);
+        el.textContent = v.toLocaleString() + suffix;
+        if (k < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  });
+})();
+
+/* Vignette modal */
+(function vignetteModal() {
+  const data = {
+    tiger:   { img: 'ukiyoe-tiger.jpg',     kanji: '虎', name: 'Tora · Tiger',    text: 'There were no tigers in Japan, but every samurai child grew up with paintings of them. The tiger was the warrior\'s mirror — a creature that did not negotiate, did not apologize, and did not survive long enough to compromise. To paint a tiger was to ask the brush to be brave for the man holding it.' },
+    blossom: { img: 'blossoms.jpg',         kanji: '桜', name: 'Sakura · Blossom', text: 'The cherry blossom blooms for one week and then is gone. The petals fall while still perfect — they do not wait to wither. This is the metaphor the warrior class chose for itself: glory is brief, beauty is brief, life is brief, and the only dignified ending is the one that arrives at full flower.' },
+    ink:     { img: 'ink-calligraphy.jpg',  kanji: '墨', name: 'Sumi · Ink',       text: 'In Zen calligraphy there is no revision. The brush touches the paper and whatever happens is final. A trembling hand makes a trembling line; a confident hand makes a confident one; both are visible forever. The samurai admired this because the cut was the same: one motion, one chance, no edit.' },
+  };
+  const modal = document.getElementById('vignette-modal');
+  const mImg  = document.getElementById('modal-img');
+  const mKan  = document.getElementById('modal-kanji');
+  const mName = document.getElementById('modal-name');
+  const mText = document.getElementById('modal-text');
+  const close = document.getElementById('modal-close');
+  function open(id) {
+    const d = data[id]; if (!d) return;
+    mImg.style.backgroundImage = `url('${d.img}')`;
+    mKan.textContent = d.kanji;
+    mName.textContent = d.name;
+    mText.textContent = d.text;
+    modal.classList.add('open');
+    audio.bell();
+    document.body.style.overflow = 'hidden';
+  }
+  function closeIt() {
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.querySelectorAll('.vignette').forEach(v => v.addEventListener('click', () => open(v.dataset.vid)));
+  close.addEventListener('click', closeIt);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeIt(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeIt(); });
+})();
+
+/* ──────────────────────────────────────────────────────────
+   Practice — iaido draw game + bushidō dilemma
+   ────────────────────────────────────────────────────────── */
+(function practice() {
+  const stage = document.getElementById('practice-stage');
+  if (!stage) return;
+  const panels = {
+    intro:    stage.querySelector('[data-panel="intro"]'),
+    iaido:    stage.querySelector('[data-panel="iaido"]'),
+    summary:  stage.querySelector('[data-panel="summary"]'),
+    dilemma:  stage.querySelector('[data-panel="dilemma"]'),
+    result:   stage.querySelector('[data-panel="result"]'),
+  };
+  function show(name) {
+    Object.entries(panels).forEach(([k, el]) => {
+      if (k === name) { el.style.display = ''; requestAnimationFrame(() => el.classList.add('show')); }
+      else { el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.style.display = 'none'; }, 480); }
+    });
+  }
+  // Hide non-intro panels at boot
+  Object.entries(panels).forEach(([k, el]) => { if (k !== 'intro') el.style.display = 'none'; });
+
+  /* ─── Iaido ─── */
+  const arena    = document.getElementById('iaido-arena');
+  const prompt   = document.getElementById('iaido-prompt');
+  const ring     = document.getElementById('iaido-ring-closing');
+  const stateEl  = document.getElementById('iaido-state');
+  const fbEl     = document.getElementById('iaido-feedback');
+  const slashEl  = document.getElementById('iaido-slash');
+  const dotsEl   = document.getElementById('iaido-dots');
+  const roundLbl = stage.querySelector('[data-round-label]');
+  const RING_CIRC = 2 * Math.PI * 48; // ~301.6
+
+  const TOTAL_ROUNDS = 5;
+  // Grading tiers in ms after prompt appears
+  const GRADES = [
+    { name: 'Impossible', max: 110, score: 5, kind: 'win',  verdict: 'A cut you should not have been able to make.' },
+    { name: 'Sharp',      max: 220, score: 4, kind: 'win',  verdict: 'Clean and decided. The training shows.' },
+    { name: 'Steady',     max: 400, score: 3, kind: 'win',  verdict: 'Honest work. The opponent falls.' },
+    { name: 'Unworthy',   max: 700, score: 1, kind: 'win',  verdict: 'You live, but you have nothing to brag about.' },
+  ];
+  let round = 0;
+  let scores = [];
+  let promptTime = 0;
+  let armed = false;
+  let waitTimer = null, deathTimer = null;
+
+  function resetRing() {
+    ring.style.transition = 'none';
+    ring.setAttribute('stroke-dashoffset', '0');
+    void ring.getBoundingClientRect();
+  }
+  function closeRing(ms) {
+    ring.style.transition = `stroke-dashoffset ${ms}ms linear`;
+    ring.setAttribute('stroke-dashoffset', String(RING_CIRC));
+  }
+
+  function setDot(i, kind) {
+    const d = dotsEl.children[i];
+    if (!d) return;
+    d.classList.remove('win', 'miss');
+    if (kind) d.classList.add(kind);
+  }
+  function clearDots() { for (let i = 0; i < TOTAL_ROUNDS; i++) setDot(i, null); }
+
+  function startRound() {
+    if (round >= TOTAL_ROUNDS) { finishIaido(); return; }
+    roundLbl.textContent = `Round ${round + 1} of ${TOTAL_ROUNDS}`;
+    stateEl.textContent = 'Stillness.';
+    fbEl.classList.remove('show', 'win', 'miss');
+    fbEl.textContent = '';
+    prompt.classList.remove('fire');
+    armed = true;
+    resetRing();
+
+    const totalWait = 1600 + Math.random() * 2400;   // 1.6s–4.0s total stillness
+    const promptDelay = 800 + Math.random() * (totalWait - 1100);
+    closeRing(totalWait + 1200);
+
+    waitTimer = setTimeout(firePrompt, promptDelay);
+    deathTimer = setTimeout(() => {
+      if (!armed) return;
+      armed = false;
+      grade(null);
+    }, promptDelay + 1100); // 1.1s after prompt = dead
+  }
+
+  function firePrompt() {
+    if (!armed) return;
+    stateEl.textContent = 'Cut.';
+    prompt.classList.add('fire');
+    promptTime = performance.now();
+  }
+
+  function grade(ms) {
+    armed = false;
+    clearTimeout(waitTimer); clearTimeout(deathTimer);
+    let result;
+    if (ms === null) {
+      result = { name: 'Dead', score: 0, kind: 'miss', verdict: 'You waited too long. The opponent did not.' };
+    } else if (ms < 0) {
+      result = { name: 'Dishonored', score: 0, kind: 'miss', verdict: 'You moved before the moment. The cut belongs to no one.' };
+    } else {
+      result = GRADES.find(g => ms <= g.max) || { name: 'Late', score: 0, kind: 'miss', verdict: 'A cut that lands after the answer has already been written.' };
+    }
+    scores.push(result);
+    setDot(round, result.kind);
+    fbEl.textContent = result.name;
+    fbEl.classList.add('show', result.kind);
+    if (result.kind === 'win') {
+      slashEl.classList.remove('fire'); void slashEl.offsetWidth;
+      slashEl.classList.add('fire');
+      audio.slash();
+      setTimeout(() => slashEl.classList.remove('fire'), 520);
+    }
+    stateEl.textContent = '';
+    prompt.classList.remove('fire');
+    round++;
+    setTimeout(startRound, 1300);
+  }
+
+  arena.addEventListener('click', () => {
+    if (!armed) return;
+    if (!promptTime) { grade(-1); return; } // clicked before prompt appeared
+    grade(performance.now() - promptTime);
+  });
+
+  // Spacebar also fires the cut, if iaido panel is visible
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    if (!panels.iaido.classList.contains('show')) return;
+    if (!armed) return;
+    e.preventDefault();
+    if (!promptTime) grade(-1);
+    else grade(performance.now() - promptTime);
+  });
+
+  function finishIaido() {
+    const total = scores.reduce((s, r) => s + r.score, 0);
+    let rank, grade, verdict;
+    if (total >= 22) { rank = 'Master';   grade = '達人'; verdict = 'The blade is no longer separate from the hand. You have nothing left to teach yourself.'; }
+    else if (total >= 16) { rank = 'Adept';    grade = '熟達'; verdict = 'Your training has bones. With another five years it will have weight.'; }
+    else if (total >= 10) { rank = 'Steady';   grade = '修行'; verdict = 'You survive. That is more than most. Keep cutting.'; }
+    else if (total >= 4)  { rank = 'Apprentice'; grade = '弟子'; verdict = 'You begin. The first wound is humility.'; }
+    else { rank = 'Stillborn'; grade = '未熟'; verdict = 'The cut is not in you yet. Sit longer. Hold the sword less.'; }
+    document.getElementById('summary-grade').textContent = grade;
+    document.getElementById('summary-rank').textContent = rank;
+    document.getElementById('summary-verdict').textContent = verdict;
+    show('summary');
+  }
+
+  /* ─── Dilemma ─── */
+  const VIRTUES = {
+    Gi:     { kanji: '義',   name: 'Gi · Rectitude',   text: 'You walk the straight path. Where there is law, you do not negotiate. Where there is wrong, you do not stay. Your honor is the kind that makes people uncomfortable, and you have made peace with that.' },
+    Yu:     { kanji: '勇',   name: 'Yū · Courage',     text: 'You move toward the thing that frightens others. Not because you fear nothing, but because some things you fear less than failing to act. The katana would have liked you.' },
+    Jin:    { kanji: '仁',   name: 'Jin · Benevolence', text: 'You measure strength by who it shelters. The blade is for protection; the protected do not need to know it was ever drawn. The Hagakure would have called you soft. The Buddha would have disagreed.' },
+    Rei:    { kanji: '礼',   name: 'Rei · Respect',    text: 'You believe form is the body of meaning. The way you enter a room is already the answer to most of the room\'s questions. People mistake your courtesy for weakness until they need it from you.' },
+    Makoto: { kanji: '誠',   name: 'Makoto · Honesty', text: 'Your word is your weight. You would rather be unbearable in truth than agreeable in falsehood. A samurai\'s word stood without contract; yours does too, and the people around you have noticed.' },
+    Meiyo:  { kanji: '名誉', name: 'Meiyo · Honor',    text: 'You see your name as a thing inherited and bequeathed. You will not stain what your grandchildren must carry. This is a heavy way to live, and you carry it well.' },
+    Chugi:  { kanji: '忠義', name: 'Chūgi · Loyalty',  text: 'You serve the one who serves the order. Your sword has an owner, and you do not forget whose hand fastens it. The world finds this hard to translate. You do not feel the need to translate it.' },
+  };
+  const SCENARIOS = [
+    {
+      title: 'The Order',
+      text: '"Your lord orders you to execute a peasant who insulted him in the marketplace. The man has three children."',
+      options: [
+        { text: 'Carry out the order without hesitation.',                                     score: ['Chugi'] },
+        { text: 'Refuse, and return your swords.',                                              score: ['Gi', 'Jin'] },
+        { text: 'Carry out the order, then publicly request mercy for his children.',           score: ['Rei', 'Jin'] },
+      ]
+    },
+    {
+      title: 'The Duel',
+      text: '"Another samurai accuses you of cheating at a board game. You did not. He demands a duel."',
+      options: [
+        { text: 'Accept. Your name is your only currency.',                                     score: ['Meiyo', 'Yu'] },
+        { text: 'Decline. Truth does not need to be defended with steel.',                      score: ['Makoto', 'Gi'] },
+        { text: 'Apologize publicly, though innocent, to keep the peace.',                      score: ['Rei'] },
+      ]
+    },
+    {
+      title: 'The Heir',
+      text: '"Your lord has died. His heir is a child of eight. A rival clan offers you double pay and a province to govern."',
+      options: [
+        { text: 'Stay. Loyalty to the father is loyalty to the son.',                           score: ['Chugi'] },
+        { text: 'Leave. Loyalty to a man is not loyalty to a name.',                            score: ['Yu', 'Makoto'] },
+        { text: 'Stay until the child has a steady regent, then retire.',                       score: ['Rei', 'Chugi'] },
+      ]
+    },
+    {
+      title: 'The Wound',
+      text: '"An enemy soldier, gravely wounded, calls for water. You have one cup."',
+      options: [
+        { text: 'Give it to him. He is dying.',                                                 score: ['Jin'] },
+        { text: 'Drink it yourself. He is the enemy.',                                          score: ['Gi'] },
+        { text: 'Sit with him in silence. Neither comfort nor coldness.',                       score: ['Rei'] },
+      ]
+    },
+    {
+      title: 'The Father',
+      text: '"Your father gambled away the family land. You discover he has been lying about it for a year."',
+      options: [
+        { text: 'Help him recover discreetly. Protect his honor.',                              score: ['Rei', 'Meiyo'] },
+        { text: 'Confront him publicly. Honesty is owed even to fathers.',                      score: ['Makoto'] },
+        { text: 'Take the loss as your own. Pay it down silently.',                             score: ['Jin', 'Meiyo'] },
+      ]
+    },
+    {
+      title: 'The Poem',
+      text: '"You are commanded to write a poem at a banquet. You have nothing to say. The lord is waiting."',
+      options: [
+        { text: 'Write something acceptable and forgettable.',                                  score: ['Rei'] },
+        { text: 'Refuse politely. Silence is a kind of poem.',                                  score: ['Makoto'] },
+        { text: 'Write a single line that is honest but blunt.',                                score: ['Makoto', 'Yu'] },
+      ]
+    },
+  ];
+
+  let dilemmaIdx = 0;
+  let virtueScores = {};
+  const dMeta  = document.getElementById('dilemma-meta');
+  const dTitle = document.getElementById('dilemma-title');
+  const dText  = document.getElementById('dilemma-text');
+  const dOpts  = document.getElementById('dilemma-options');
+  const dProg  = document.getElementById('dilemma-progress');
+
+  function renderDilemma() {
+    if (dilemmaIdx >= SCENARIOS.length) { finishDilemma(); return; }
+    const s = SCENARIOS[dilemmaIdx];
+    dMeta.textContent = `Scenario ${dilemmaIdx + 1} of ${SCENARIOS.length}`;
+    dTitle.textContent = s.title;
+    dText.textContent = s.text;
+    dOpts.innerHTML = '';
+    s.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.className = 'dilemma-opt';
+      b.textContent = opt.text;
+      b.addEventListener('click', () => {
+        opt.score.forEach(k => { virtueScores[k] = (virtueScores[k] || 0) + 1; });
+        dProg.children[dilemmaIdx].classList.add('done');
+        dilemmaIdx++;
+        renderDilemma();
+      });
+      dOpts.appendChild(b);
+    });
+  }
+
+  function finishDilemma() {
+    let top = null, topV = -1;
+    Object.entries(virtueScores).forEach(([k, v]) => { if (v > topV) { topV = v; top = k; } });
+    const v = VIRTUES[top] || VIRTUES.Rei;
+    document.getElementById('result-kanji').textContent = v.kanji;
+    document.getElementById('result-name').textContent = v.name;
+    document.getElementById('result-text').textContent = v.text;
+    show('result');
+    audio.bell();
+  }
+
+  /* ─── Wire actions ─── */
+  stage.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'begin-iaido')    { round = 0; scores = []; clearDots(); show('iaido'); setTimeout(startRound, 600); }
+    if (action === 'restart-iaido')  { round = 0; scores = []; clearDots(); show('iaido'); setTimeout(startRound, 400); }
+    if (action === 'begin-dilemma')  { dilemmaIdx = 0; virtueScores = {}; Array.from(dProg.children).forEach(s => s.classList.remove('done')); show('dilemma'); renderDilemma(); }
+    if (action === 'restart-all')    { round = 0; scores = []; clearDots(); dilemmaIdx = 0; virtueScores = {}; Array.from(dProg.children).forEach(s => s.classList.remove('done')); show('intro'); }
+  });
+})();
+
+/* Chronicle — interactive 1083-year slider */
+(function chronicle() {
+  const track    = document.getElementById('chronicle-track');
+  const scrubber = document.getElementById('chronicle-scrubber');
+  const card     = document.getElementById('chronicle-card');
+  const kanji    = document.getElementById('chron-kanji');
+  const yearEl   = document.getElementById('chron-year');
+  const titleEl  = document.getElementById('chron-title');
+  const textEl   = document.getElementById('chron-text');
+  if (!track) return;
+
+  const EVENTS = [
+    { year: 794,  kanji: '京', title: 'Heian-kyō Founded',     text: 'Emperor Kanmu plants the capital at Kyoto. The court refines itself into perfumed irrelevance, and the men who do its dirty work begin to call themselves bushi.' },
+    { year: 1185, kanji: '源', title: 'Genpei War Ends',       text: 'Minamoto crushes Taira at Dan-no-ura. The infant emperor Antoku drowns. The warrior class has just inherited Japan.' },
+    { year: 1192, kanji: '幕', title: 'Kamakura Shogunate',    text: 'Minamoto no Yoritomo takes the title seii-tai-shōgun. For the next 680 years, real power will live with a warlord, not the emperor.' },
+    { year: 1274, kanji: '風', title: 'First Mongol Invasion', text: 'Kublai Khan sends 900 ships. A typhoon scatters them. Japan calls it 神風, divine wind, and begins to believe its own myth.' },
+    { year: 1281, kanji: '風', title: 'Second Mongol Invasion', text: 'Khan tries again with 4,400 ships. A second typhoon erases them. Forty thousand Mongol soldiers drown.' },
+    { year: 1336, kanji: '室', title: 'Ashikaga Shogunate',    text: 'Ashikaga Takauji seizes the capital. The Muromachi era begins. Civil order is a thin layer over civil war.' },
+    { year: 1467, kanji: '戦', title: 'Ōnin War',              text: 'Kyoto burns for ten years. The shogunate becomes a name without a country. The Warring States period begins.' },
+    { year: 1543, kanji: '銃', title: 'Tanegashima',           text: 'Portuguese sailors land with arquebuses. The samurai sword has met its arithmetic.' },
+    { year: 1575, kanji: '長', title: 'Nagashino',             text: 'Oda Nobunaga uses 3,000 musketeers in rotated volleys against the Takeda cavalry. The cavalry is annihilated. Mounted samurai warfare ends.' },
+    { year: 1600, kanji: '関', title: 'Sekigahara',            text: 'Tokugawa Ieyasu defeats the Western alliance in one six-hour battle. 160,000 men. One winner. Japan reunified.' },
+    { year: 1603, kanji: '幕', title: 'Tokugawa Shogunate',    text: 'Ieyasu becomes shōgun. The country is sealed: no Christianity, no leaving, no guns. The peace will last 265 years.' },
+    { year: 1645, kanji: '五', title: 'Musashi Dies',          text: 'Miyamoto Musashi finishes The Book of Five Rings in a cave above Kumamoto, then dies. Undefeated in sixty duels.' },
+    { year: 1701, kanji: '忠', title: 'The 47 Rōnin',          text: 'Lord Asano draws his sword in the shogun\'s palace and is forced to commit seppuku. His forty-seven retainers wait two years, take the head of the man who humiliated him, then are all ordered to die.' },
+    { year: 1716, kanji: '隠', title: 'Hagakure',              text: 'The way of the samurai is found in death. Yamamoto Tsunetomo dictates this from retirement, having never fought in war. The code is now a memorial.' },
+    { year: 1853, kanji: '黒', title: 'Black Ships',           text: 'Commodore Perry\'s four American warships sail into Edo Bay and demand Japan open. The shogunate that has answered no question for 250 years cannot answer this one.' },
+    { year: 1868, kanji: '維', title: 'Meiji Restoration',     text: 'The shōgun resigns. A teenage emperor is restored. Railroads are being laid. The samurai class is two edicts away from extinction.' },
+    { year: 1877, kanji: '終', title: 'Satsuma Rebellion',     text: 'Saigō Takamori, the most respected warrior of his generation, leads the last samurai revolt. It fails. He dies on a hill above Kagoshima. He is 49. The way of the warrior, as a way of life, ends with him.' },
+  ];
+  const YEAR_MIN = 794, YEAR_MAX = 1877, SPAN = YEAR_MAX - YEAR_MIN;
+  const pct = (y) => ((y - YEAR_MIN) / SPAN) * 100;
+
+  let activeIdx = 0;
+
+  EVENTS.forEach((e, i) => {
+    const tick = document.createElement('div');
+    tick.className = 'chronicle-tick';
+    tick.style.left = pct(e.year) + '%';
+    tick.dataset.idx = i;
+    const lbl = document.createElement('div');
+    lbl.className = 'chronicle-tick-label';
+    lbl.textContent = e.year;
+    tick.appendChild(lbl);
+    tick.addEventListener('click', (ev) => { ev.stopPropagation(); setActive(i, true); });
+    track.appendChild(tick);
+  });
+  const ticks = Array.from(track.querySelectorAll('.chronicle-tick'));
+
+  function setActive(idx, animate) {
+    activeIdx = idx;
+    const e = EVENTS[idx];
+    ticks.forEach((t, i) => t.classList.toggle('active', i === idx));
+    scrubber.style.left = pct(e.year) + '%';
+    if (animate) {
+      card.classList.add('swap');
+      setTimeout(() => {
+        kanji.textContent = e.kanji;
+        yearEl.textContent = e.year;
+        titleEl.textContent = e.title;
+        textEl.textContent = e.text;
+        card.classList.remove('swap');
+      }, 180);
+    } else {
+      kanji.textContent = e.kanji;
+      yearEl.textContent = e.year;
+      titleEl.textContent = e.title;
+      textEl.textContent = e.text;
+    }
+  }
+
+  function nearestIdx(year) {
+    let best = 0, bestD = Infinity;
+    EVENTS.forEach((e, i) => {
+      const d = Math.abs(e.year - year);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function yearFromClientX(cx) {
+    const r = track.getBoundingClientRect();
+    const p = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+    return YEAR_MIN + p * SPAN;
+  }
+
+  let dragging = false;
+  function onDown(e) {
+    dragging = true;
+    scrubber.classList.add('dragging');
+    onMove(e);
+  }
+  function onMove(e) {
+    if (!dragging) return;
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const idx = nearestIdx(yearFromClientX(cx));
+    if (idx !== activeIdx) setActive(idx, false);
+  }
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+    scrubber.classList.remove('dragging');
+  }
+  track.addEventListener('mousedown', onDown);
+  track.addEventListener('touchstart', onDown, { passive: true });
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('touchmove', onMove, { passive: true });
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
+  track.addEventListener('click', (e) => {
+    if (e.target.closest('.chronicle-tick')) return;
+    const idx = nearestIdx(yearFromClientX(e.clientX));
+    setActive(idx, true);
+  });
+  track.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft')  { setActive(Math.max(0, activeIdx - 1), true); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { setActive(Math.min(EVENTS.length - 1, activeIdx + 1), true); e.preventDefault(); }
+  });
+
+  setActive(0, false);
+})();
+
+/* Easter egg: type "bushido" */
+(function easterEgg() {
+  const target = 'bushido';
+  let buf = '';
+  addEventListener('keydown', (e) => {
+    if (!/^[a-z]$/i.test(e.key)) return;
+    buf = (buf + e.key.toLowerCase()).slice(-target.length);
+    if (buf === target) {
+      const sec = document.getElementById('secret');
+      sec.classList.add('revealed');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      audio.bell();
+    }
+  });
+})();
+</script>
+</body>
+</html>
